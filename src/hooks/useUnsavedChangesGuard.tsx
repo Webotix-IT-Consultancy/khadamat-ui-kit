@@ -33,10 +33,25 @@ import ConfirmPopup from '../components/popups/ConfirmPopup';
  * - Only a change of path or query blocks; a hash change or `replace` on the same screen
  *   (a tab, a filter) is not leaving it.
  */
-export function useUnsavedChangesGuard(
-    isDirty: boolean,
-    options?: { title?: string; message?: string },
-) {
+export interface UnsavedChangesGuardOptions {
+    title?: string;
+    message?: string;
+    /** Override the Yes / No labels — e.g. "Leave" / "Stay". */
+    confirmLabel?: string;
+    cancelLabel?: string;
+    /**
+     * A third button on the prompt — e.g. "Save & Renew". It is handed `stay` (close the prompt,
+     * remain on the page) and `leave` (carry on to where the user was going), and decides itself.
+     * The usual pattern: `stay()`, then run the save, whose own success path navigates.
+     */
+    extraAction?: {
+        label: string;
+        onClick: (controls: { stay: () => void; leave: () => void }) => void;
+        loading?: boolean;
+    };
+}
+
+export function useUnsavedChangesGuard(isDirty: boolean, options?: UnsavedChangesGuardOptions) {
     const { t } = useTranslation('common');
     const dirtyRef = useRef(isDirty);
     dirtyRef.current = isDirty;
@@ -70,19 +85,28 @@ export function useUnsavedChangesGuard(
         bypassRef.current = true;
     }, []);
 
+    /** Close the prompt and remain on the page. */
+    const stay = () => blocker.reset?.();
+    /** Carry on to the destination the user chose. */
+    const leave = () => blocker.proceed?.();
+    const extra = options?.extraAction;
+
     const dialog = (
         <ConfirmPopup
             open={blocker.state === 'blocked'}
-            onClose={() => blocker.reset?.()}
-            onConfirm={() => blocker.proceed?.()}
+            onClose={stay}
+            onConfirm={leave}
             title={options?.title ?? t('confirmLeave.title')}
             message={options?.message ?? t('confirmLeave.message')}
-            confirmLabel={t('confirmLeave.yes')}
-            cancelLabel={t('confirmLeave.no')}
+            confirmLabel={options?.confirmLabel ?? t('confirmLeave.yes')}
+            cancelLabel={options?.cancelLabel ?? t('confirmLeave.no')}
+            extraAction={
+                extra ? { label: extra.label, loading: extra.loading, onClick: () => extra.onClick({ stay, leave }) } : undefined
+            }
         />
     );
 
-    return { dialog, allowNavigation, isBlocked: blocker.state === 'blocked' };
+    return { dialog, allowNavigation, stay, leave, isBlocked: blocker.state === 'blocked' };
 }
 
 /**

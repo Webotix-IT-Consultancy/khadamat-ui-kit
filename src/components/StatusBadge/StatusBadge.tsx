@@ -1,5 +1,7 @@
 import React from 'react';
+import { AlertCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import Tooltip from '../Tooltip/Tooltip';
 import './StatusBadge.css';
 
 /**
@@ -38,13 +40,27 @@ type Tone =
   | 'danger' | 'danger-soft' | 'danger-light'
   | 'info-soft' | 'violet-soft'
   | 'progress' | 'neutral' | 'gold'
-  | 'orange-light' | 'primary-light';
+  | 'orange-light' | 'primary-light' | 'yellow';
 
 interface StatusBadgeProps {
   variant?: 'light' | 'filled';
   status: BadgeStatus;
   label?: string;
   className?: string;
+  /**
+   * Why the record is in this status — a reject reason, a bounce reason, an ERP refusal.
+   * When non-blank the chip gets a red `AlertCircle` beside it and the reason in the pink
+   * `danger` tooltip, on hover AND keyboard focus. Blank = the plain chip.
+   *
+   * The CALLER passes the text already resolved (and shortened with `utils/reasonPreview` if it
+   * may be long); this component translates nothing. Hover-only: a status that opens a popup on
+   * click keeps its own button (admin `dispatch/RejectedStatusCell`) and draws the same icon.
+   */
+  reason?: string | null;
+  /** The trigger's accessible name, e.g. "Rejection reason" — translated by the caller. */
+  reasonLabel?: string;
+  /** Optional dimmed second line in the tooltip. */
+  reasonHint?: string;
 }
 
 const STATUS_TONE: Record<BadgeStatus, Tone> = {
@@ -129,6 +145,7 @@ const LABELS: Record<BadgeStatus, string> = {
   'lost': 'Lost',
   'overdue': 'Overdue',
   'open': 'Open',
+  'yellow': '',
   'neutral': '',
   'contract-in-progress': 'In Progress',
   'approved': 'Approved',
@@ -140,15 +157,47 @@ const LABELS: Record<BadgeStatus, string> = {
   'cancelled': 'Cancelled',
 };
 
-const StatusBadge: React.FC<StatusBadgeProps> = ({ variant = 'filled', status, label, className }) => {
+/** The red icon that says "there is a reason to read" — shared with click-to-open cells. */
+export const StatusReasonIcon: React.FC = () => (
+  <AlertCircle size={18} className="shrink-0 text-[hsl(var(--destructive))]" aria-hidden="true" />
+);
+
+const StatusBadge: React.FC<StatusBadgeProps> = ({
+  variant = 'filled',
+  status,
+  label,
+  className,
+  reason,
+  reasonLabel,
+  reasonHint,
+}) => {
   // An unknown status gets the grey chip rather than an uncoloured one — a status the
   // API invents should still look like a badge.
   const tone = (variant === 'light' && LIGHT_TONE[status]) || STATUS_TONE[status] || 'neutral';
+  const text = label || LABELS[status] || status;
 
-  return (
+  const chip = (
     <div className={cn('status-badge', `status-badge-${variant}`, `status-badge-${tone}`, className)}>
-      {label || LABELS[status] || status}
+      {text}
     </div>
+  );
+
+  const shownReason = reason?.trim();
+  if (!shownReason) return chip;
+
+  /* One focusable trigger (not a button — pressing it does nothing); Radix opens the tooltip
+     on focus as well as hover, so the keyboard reaches the reason too. */
+  return (
+    <Tooltip content={shownReason} hint={reasonHint} tone="danger" side="top" align="start">
+      <span
+        tabIndex={0}
+        aria-label={`${text} — ${reasonLabel ? `${reasonLabel}: ` : ''}${shownReason}`}
+        className="inline-flex cursor-auto items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--destructive))] focus-visible:ring-offset-1"
+      >
+        {chip}
+        <StatusReasonIcon />
+      </span>
+    </Tooltip>
   );
 };
 
