@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Checkbox,
     Table,
@@ -351,6 +351,20 @@ const TablePrimary = <T extends Record<string, any>>({
     const pageSize = Math.max(rowsPerPage, 1);
     /** The TOTAL line waits for the first response — before it, it would describe no rows. */
     const showFooter = Boolean(footerRow) && !firstLoad;
+
+    /*
+     * A page PAST the end of the result. The APIs do not clamp the page number: ask for page 2 of
+     * a 5-row result and the answer is no rows with `totalCount: 5`, which rendered "Showing 26-5"
+     * (client M4). Filters already reset to page 1, but a page restored from the URL (Back, a
+     * refresh, a pasted link) or rows leaving the set after an action still land here. So the
+     * table steps back to the last page that exists — once the response is in, never mid-load.
+     */
+    const lastPage = Math.max(Math.ceil(totalCount / pageSize) - 1, 0);
+    const pastTheEnd = !hidePagination && !loading && totalCount > 0 && data.length === 0 && page > lastPage;
+    useEffect(() => {
+        if (pastTheEnd) onPageChange(null, lastPage);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pastTheEnd, lastPage]);
 
     /** One cell's content, formatted exactly as the table row renders it. */
     const cellValue = (column: ColumnDefinition<T>, row: T, index: number): React.ReactNode => {
