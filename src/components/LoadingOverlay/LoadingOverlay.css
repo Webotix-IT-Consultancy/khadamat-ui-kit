@@ -1,0 +1,59 @@
+/* The busy overlay — tokens only, so it is gold in admin and green in the customer portal. */
+
+.loading-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(var(--background) / 0.65);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  cursor: progress;
+  animation: loading-overlay-in 150ms ease-out;
+}
+
+/* Above MUI dialogs (1300) so a popup's submit is covered; below the toasts (9999). */
+.loading-overlay--viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+}
+
+.loading-overlay--section {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+}
+
+.loading-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 2.25rem;
+  border-radius: 1rem;
+  background: hsl(var(--card, 0 0% 100%));
+  box-shadow: 0 10px 30px -10px hsl(0 0% 0% / 0.25);
+}
+
+.loading-overlay__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+/* PageLoader — the body of a page whose record has not arrived yet. */
+.page-loader {
+  position: relative;
+  min-height: calc(100vh - 180px);
+  border-radius: 1rem;
+}
+
+@keyframes loading-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-overlay { animation: none; }
+}
