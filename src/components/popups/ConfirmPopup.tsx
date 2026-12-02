@@ -13,6 +13,13 @@ interface ConfirmPopupProps {
     confirmLabel?: string;
     cancelLabel?: string;
     isLoading?: boolean;
+    /**
+     * An optional THIRD choice beside No / Yes — e.g. "Save & Renew" on a leave prompt, so the
+     * user can finish the job instead of only choosing between staying and losing it. It is
+     * drawn as the solid button and "Yes" steps down to outline, so there is still exactly one
+     * primary action. Absent = the two-button popup, unchanged.
+     */
+    extraAction?: { label: string; onClick: () => void; loading?: boolean };
 }
 
 const ConfirmPopup: React.FC<ConfirmPopupProps> = ({
@@ -24,6 +31,7 @@ const ConfirmPopup: React.FC<ConfirmPopupProps> = ({
     confirmLabel = 'Yes',
     cancelLabel = 'No',
     isLoading = false,
+    extraAction,
 }) => {
     const { t: tc } = useTranslation('common');
     return (
@@ -94,12 +102,25 @@ const ConfirmPopup: React.FC<ConfirmPopupProps> = ({
                     </Button>
                     <Button
                         type="button"
+                        variant={extraAction ? 'outline-primary' : undefined}
                         onClick={onConfirm}
                         isLoading={isLoading}
+                        disabled={extraAction?.loading}
                         className="w-full sm:flex-1"
                     >
                         {confirmLabel}
                     </Button>
+                    {extraAction && (
+                        <Button
+                            type="button"
+                            onClick={extraAction.onClick}
+                            isLoading={extraAction.loading}
+                            disabled={isLoading}
+                            className="w-full sm:flex-1"
+                        >
+                            {extraAction.label}
+                        </Button>
+                    )}
                 </div>
             </div>
         </Dialog>
