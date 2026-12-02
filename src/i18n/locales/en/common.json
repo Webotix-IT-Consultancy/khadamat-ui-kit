@@ -98,6 +98,7 @@
     "failed": "The document could not be loaded. Please try again."
   },
   "messages": {
+    "pleaseWait": "Please wait...",
     "loadFailed": "This information could not be loaded. Please try again.",
     "loading": "Loading...",
     "errorGeneric": "Something went wrong. Please try again.",

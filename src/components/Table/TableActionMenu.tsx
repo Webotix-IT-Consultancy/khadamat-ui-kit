@@ -208,7 +208,7 @@ const TableActionMenu: React.FC<TableActionMenuProps> = ({
                     onClick={onFilterClick}
                 >
                     <span>{t('buttons.filter')}</span>
-                    <FilterIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                    <FilterIcon width={18} height={18} className="w-5 h-5 sm:w-6 sm:h-6" />
                 </Box>
             )}
         </Box>
