@@ -16,6 +16,9 @@
  *   POST /notifications/{id}/read       (idempotent)
  *   POST /notifications/read-all        -> { markedCount }
  *
+ * TONE comes from the server's `typeOfNotification` (the matrix column) — see
+ * `toneFromTypeOfNotification`. Only a row without it falls back to inferring.
+ *
  * ⚠ OPEN WITH THE BACKEND: the `NotificationTypes` keys and the `payloadJson` shape per type
  * are not published. Until they are, the tone and the target module are INFERRED from words
  * in the type key and from the id fields present in the payload (`toneOf`, `moduleOf`). A
@@ -32,6 +35,12 @@ export type NotificationPriority = 0 | 1 | 2 | 3;
 export interface NotificationDto {
     id: number | string;
     notificationType?: string | null;
+    /**
+     * The matrix's "Type of Notification" column, sent by the server — `Success`,
+     * `Action Required`, `Alert`, `Information`, `Reminder`, `Warning`. THIS decides the tone
+     * (colour, icon, caption); `notificationType` is "what happened" and only picks the route.
+     */
+    typeOfNotification?: string | null;
     title?: string | null;
     body?: string | null;
     priority?: NotificationPriority | number | null;
@@ -135,7 +144,32 @@ const TONE_RULES: Array<[NotificationTone, RegExp]> = [
     ['success', /approved|live|completed|delivered|collected|secured|success|cleared|converted|recharged|refund|processed/],
 ];
 
-/** Tone from the type key; falls back to priority (3 → alert, 2 → action, else info). */
+/**
+ * The server's `typeOfNotification` -> tone. Compared with case and separators removed, so
+ * `Action Required`, `ACTION_REQUIRED` and `actionRequired` all match. An unknown or absent
+ * value returns `null` and the caller falls back to inferring from the type key.
+ */
+const TYPE_OF_NOTIFICATION: Record<string, NotificationTone> = {
+    success: 'success',
+    actionrequired: 'action',
+    action: 'action',
+    alert: 'alert',
+    information: 'info',
+    info: 'info',
+    reminder: 'reminder',
+    warning: 'warning',
+};
+
+export const toneFromTypeOfNotification = (value?: string | null): NotificationTone | null =>
+    TYPE_OF_NOTIFICATION[String(value ?? '').replace(/[^a-z]/gi, '').toLowerCase()] ?? null;
+
+/**
+ * FALLBACK ONLY — for a notification that carries no recognisable `typeOfNotification` (rows
+ * raised before the server published it). Guessing from the key's words is what made some
+ * bells the wrong colour, so it must never override the server's own value.
+ *
+ * Tone from the type key; falls back to priority (3 → alert, 2 → action, else info).
+ */
 export const toneOf = (type: string, priority: number): NotificationTone => {
     const key = type.replace(/[^a-z]/gi, '').toLowerCase();
     if (key) {
@@ -227,7 +261,7 @@ export const toNotification = (dto: NotificationDto): AppNotification => {
         isRead: Boolean(dto.isRead),
         readAt: asUtc(dto.readAt),
         createdAt: asUtc(dto.createdAt) ?? '',
-        tone: toneOf(type, priority),
+        tone: toneFromTypeOfNotification(dto.typeOfNotification) ?? toneOf(type, priority),
         module: moduleOf(type, payload),
         payload,
     };
