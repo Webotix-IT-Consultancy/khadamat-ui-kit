@@ -21,8 +21,17 @@ import type { ClipboardEvent, KeyboardEvent } from 'react';
  *
  *   <InputField type="email" {...register('email', NO_WHITESPACE_REGISTER)} {...noWhitespaceProps} />
  */
+/**
+ * Whitespace AND the invisible format characters `\s` misses: zero-width space / non-joiner /
+ * joiner (U+200B-U+200D), word joiner (U+2060-U+2064), soft hyphen (U+00AD) and the bidi marks
+ * (U+200E/F, U+202A-E, U+2066-9). An address copied from WhatsApp, Outlook, Teams or a PDF often
+ * carries one: the field LOOKS right, yet `.email()` refuses it as "Invalid email address"
+ * (reported 10 Dec 2026 on a perfectly valid gmail address).
+ */
+const INVISIBLE = /[\s\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069]+/g;
+
 export const stripWhitespace = (value: unknown): string =>
-    typeof value === 'string' ? value.replace(/\s+/g, '') : (value as string);
+    typeof value === 'string' ? value.replace(INVISIBLE, '') : (value as string);
 
 /** react-hook-form `register` options: the form's own copy of the value carries no whitespace. */
 export const NO_WHITESPACE_REGISTER = { setValueAs: stripWhitespace } as const;

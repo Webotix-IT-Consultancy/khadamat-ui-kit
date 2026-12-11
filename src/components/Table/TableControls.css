@@ -129,6 +129,23 @@
   background-color: hsl(var(--primary-600));
 }
 
+/* Applied-filter count on the Filter button — inverted on the brand fill so it reads on both
+   the admin gold and the customer green. */
+.btn-filter__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  background-color: hsl(var(--white));
+  color: hsl(var(--primary));
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 .sort-menu-paper {
   border-radius: 10px !important;
   margin-top: 8px !important;

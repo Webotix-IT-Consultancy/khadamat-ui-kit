@@ -16,6 +16,7 @@ export type Order = 'asc' | 'desc';
 interface RequestTableProps {
     requests: OnCallRequest[];
     onFilterClick?: () => void;
+    filterCount?: number;
     // Managed state from parent
     page: number;
     rowsPerPage: number;
@@ -38,6 +39,7 @@ interface RequestTableProps {
 const RequestTable: React.FC<RequestTableProps> = ({
     requests,
     onFilterClick,
+    filterCount,
     page,
     rowsPerPage,
     totalCount,
@@ -116,6 +118,7 @@ const RequestTable: React.FC<RequestTableProps> = ({
                     searchQuery={searchQuery}
                     onSearchChange={onSearchChange}
                     onFilterClick={onFilterClick}
+                    filterCount={filterCount}
                     onExport={onExport}
                     showExport={!!onExport}
                 />

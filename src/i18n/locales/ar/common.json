@@ -19,6 +19,7 @@
     "recharge": "شحن",
     "rechargeNow": "اشحن الآن",
     "filter": "تصفية",
+    "filterApplied": "تصفية، {{count}} مطبّقة",
     "clear": "مسح",
     "apply": "تطبيق",
     "exportToExcel": "تصدير إلى إكسل",
