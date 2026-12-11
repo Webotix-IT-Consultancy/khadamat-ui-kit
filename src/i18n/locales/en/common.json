@@ -19,6 +19,7 @@
     "recharge": "Recharge",
     "rechargeNow": "Recharge Now",
     "filter": "Filter",
+    "filterApplied": "Filter, {{count}} applied",
     "clear": "Clear",
     "apply": "Apply",
     "exportToExcel": "Export to Excel",

@@ -17,6 +17,7 @@ import './FilterPanel.css';
 import Button from '../Button/Button';
 import { useTranslation } from 'react-i18next';
 import useExclusivePicker from '../../hooks/useExclusivePicker';
+import { isFilterValueSet } from '../../utils/filterCount';
 import usePickerLocale from '../../hooks/usePickerLocale';
 
 // Extend dayjs to support custom formats like DD/MM/YYYY
@@ -312,6 +313,16 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(initialValues)]);
 
+  /**
+   * Which fields carry a value — highlighted from the panel's LIVE values, so the highlight
+   * follows the user's hands: clearing a field un-highlights it at once, picking one lights
+   * it. The panel opens seeded from the applied state (`initialValues`), so on open the
+   * highlighted set IS what the list is filtered by. Blank and `'all'` are "no value"
+   * (`utils/filterCount`), the same rule the Filter button's badge counts with.
+   */
+  const groupClass = (key: string) =>
+    isFilterValueSet(filters[key]) ? 'filter-group filter-group--applied' : 'filter-group';
+
   /** `fields` replaces the hardcoded `mode` layouts entirely. */
   const useCustomFields = Array.isArray(fields) && fields.length > 0;
 
@@ -531,7 +542,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
             * which is the same defect from the other end. Both bounds are undefined until
             * their counterpart is set, so an empty panel still offers every date.
             */}
-          <div className="filter-group">
+          <div className={groupClass('fromDate')}>
             <label>{dateLabels?.from ?? t('transactions:filters.fromDate')}</label>
             <DatePicker
               value={fromDateValue}
@@ -571,7 +582,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
             />
           </div>
 
-          <div className="filter-group">
+          <div className={groupClass('toDate')}>
             <label>{dateLabels?.to ?? t('transactions:filters.toDate')}</label>
             <DatePicker
               value={toDateValue}
@@ -614,7 +625,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
           {/* Caller-defined dropdowns, driven by the module's own table columns. */}
           {useCustomFields && fields!.filter((field) => !field.visibleWhen || field.visibleWhen(filters)).map((field) => (
-            <div className="filter-group" key={field.key}>
+            <div className={groupClass(field.key)} key={field.key}>
               <label>{field.label}</label>
               <StyledAutocomplete
                 options={field.options}
@@ -634,7 +645,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
           {!useCustomFields && mode === 'transaction' && (
             <>
-              <div className="filter-group">
+              <div className={groupClass('projectService')}>
                 <label>{t('transactions:filters.projectService')}</label>
                 <StyledAutocomplete
                   options={projectOptions}
@@ -651,7 +662,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('transactionType')}>
                 <label>{t('transactions:filters.transactionType')}</label>
                 <StyledAutocomplete
                   options={typeOptions}
@@ -668,7 +679,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('paymentMode')}>
                 <label>{t('transactions:filters.paymentMode')}</label>
                 <StyledAutocomplete
                   options={modeOptions}
@@ -689,7 +700,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
           {!useCustomFields && mode === 'request' && (
             <>
-              <div className="filter-group">
+              <div className={groupClass('status')}>
                 <label>{t('invoice:filters.status')}</label>
                 <StyledAutocomplete
                   options={statusOptions}
@@ -706,7 +717,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('contract')}>
                 <label>{t('transactions:filters.contract')}</label>
                 <StyledAutocomplete
                   options={contractOptions}
@@ -723,7 +734,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('preferredDate')}>
                 <label>{t('transactions:filters.preferredDate')}</label>
                 <DatePicker
                   value={filters.preferredDate ? dayjs(filters.preferredDate, 'DD/MM/YYYY') : null}
@@ -762,7 +773,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('preferredTime')}>
                 <label>{t('transactions:filters.preferredTime')}</label>
                 <TimePicker
                   value={filters.preferredTime ? dayjs(filters.preferredTime, 'HH:mm') : null}
@@ -798,7 +809,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
           {!useCustomFields && mode === 'customer' && (
             <>
-              <div className="filter-group">
+              <div className={groupClass('customerType')}>
                 <label>Customer Type</label>
                 <StyledAutocomplete
                   options={customerTypeOptions}
@@ -815,7 +826,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('customerStatus')}>
                 <label>Status</label>
                 <StyledAutocomplete
                   options={customerStatusOptions}
@@ -836,7 +847,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
           {!useCustomFields && mode === 'enquiry' && (
             <>
-              <div className="filter-group">
+              <div className={groupClass('status')}>
                 <label>{t('adminEnquiries:list.filters.status')}</label>
                 <StyledAutocomplete
                   options={enquiryStatusOptions}
@@ -853,7 +864,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('supervisor')}>
                 <label>{t('adminEnquiries:list.filters.supervisor')}</label>
                 <StyledAutocomplete
                   options={enquirySupervisorOptions}
@@ -870,7 +881,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('enquiryType')}>
                 <label>{t('adminEnquiries:list.filters.enquiryType')}</label>
                 <StyledAutocomplete
                   options={enquiryTypeOptions}
@@ -891,7 +902,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
           {!useCustomFields && mode === 'feedback' && (
             <>
-              <div className="filter-group">
+              <div className={groupClass('customerType')}>
                 <label>Customer Type</label>
                 <StyledAutocomplete
                   options={customerTypeOptions}
@@ -908,7 +919,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 />
               </div>
 
-              <div className="filter-group">
+              <div className={groupClass('feedback')}>
                 <label>Feedback Rating</label>
                 <StyledAutocomplete
                   options={feedbackStatusOptions}

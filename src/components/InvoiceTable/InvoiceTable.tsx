@@ -25,6 +25,7 @@ export type Order = 'asc' | 'desc';
 interface InvoiceTableProps {
     invoices: InvoiceData[];
     onFilterClick?: () => void;
+    filterCount?: number;
     page: number;
     rowsPerPage: number;
     totalCount: number;
@@ -46,6 +47,7 @@ interface InvoiceTableProps {
 const InvoiceTable: React.FC<InvoiceTableProps> = ({
     invoices,
     onFilterClick,
+    filterCount,
     page,
     rowsPerPage,
     totalCount,
@@ -162,6 +164,7 @@ const InvoiceTable: React.FC<InvoiceTableProps> = ({
                     searchQuery={searchQuery}
                     onSearchChange={onSearchChange}
                     onFilterClick={onFilterClick}
+                    filterCount={filterCount}
                     // The excel/pdf/csv dropdown is replaced by the dedicated button —
                     // the house shape in both portals.
                     showExport={false}

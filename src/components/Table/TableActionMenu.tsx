@@ -17,6 +17,11 @@ interface TableActionMenuProps {
     searchQuery: string;
     onSearchChange: (query: string) => void;
     onFilterClick?: () => void;
+    /**
+     * How many filters are applied — a badge on the Filter button. Compute it with
+     * `utils/filterCount` -> `countAppliedFilters`. Omitted / 0 draws no badge.
+     */
+    filterCount?: number;
     onExport?: (type: ExportType) => void;
     showExport?: boolean;
     actionChildren?: React.ReactNode;
@@ -30,12 +35,24 @@ interface TableActionMenuProps {
  */
 const SEARCH_DEBOUNCE_MS = 300;
 
+/**
+ * The applied-filter count drawn on the Filter button (`.btn-filter__count`). Exported so a
+ * portal's own Filter button (admin `ListFilterButton`) draws the identical pill.
+ */
+export const FilterCountBadge: React.FC<{ count?: number }> = ({ count = 0 }) =>
+    count > 0 ? (
+        <span className="btn-filter__count" aria-hidden="true">
+            {count > 99 ? '99+' : count}
+        </span>
+    ) : null;
+
 const TableActionMenu: React.FC<TableActionMenuProps> = ({
     rowsPerPage,
     onRowsPerPageChange,
     searchQuery,
     onSearchChange,
     onFilterClick,
+    filterCount = 0,
     onExport,
     showExport = true,
     actionChildren
@@ -204,11 +221,14 @@ const TableActionMenu: React.FC<TableActionMenuProps> = ({
             {onFilterClick && (
                 <Box
                     component="button"
+                    type="button"
                     className="action-btn btn-filter btn-small flex items-center justify-center gap-2 flex-1 md:flex-none"
                     onClick={onFilterClick}
+                    aria-label={filterCount > 0 ? t('buttons.filterApplied', { count: filterCount }) : undefined}
                 >
                     <span>{t('buttons.filter')}</span>
                     <FilterIcon width={18} height={18} className="w-5 h-5 sm:w-6 sm:h-6" />
+                    <FilterCountBadge count={filterCount} />
                 </Box>
             )}
         </Box>

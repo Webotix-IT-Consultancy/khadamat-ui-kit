@@ -32,6 +32,7 @@ export type Order = 'asc' | 'desc';
 interface TransactionTableProps {
   transactions: Transaction[];
   onFilterClick?: () => void;
+  filterCount?: number;
   // Managed state from parent
   page: number;
   rowsPerPage: number;
@@ -56,6 +57,7 @@ interface TransactionTableProps {
 const TransactionTable: React.FC<TransactionTableProps> = ({
   transactions,
   onFilterClick,
+  filterCount,
   page,
   rowsPerPage,
   totalCount,
@@ -168,6 +170,7 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
           searchQuery={searchQuery}
           onSearchChange={onSearchChange}
           onFilterClick={onFilterClick}
+          filterCount={filterCount}
           // The excel/pdf/csv dropdown is replaced by the dedicated button — the
           // house shape in both portals.
           showExport={false}

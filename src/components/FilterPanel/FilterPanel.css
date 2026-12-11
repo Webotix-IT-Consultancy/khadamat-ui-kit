@@ -112,7 +112,7 @@ html[dir="rtl"] .filter-panel{
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.625rem;
+  gap: 0.25rem;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -127,6 +127,34 @@ html[dir="rtl"] .filter-panel{
   align-items: flex-start;
   gap: 0.25rem;
   width: 100%;
+  /* Every group reserves the applied state's padding and bar, so applying a filter never
+     shifts the layout. The bar is LOGICAL (inline-start) so the customer portal mirrors it. */
+  padding: 4px 8px;
+  border-inline-start: 3px solid transparent;
+  border-radius: 8px;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+/* A field the list is CURRENTLY filtered by (FilterPanel `groupClass`). Tokens only, so it
+   follows the admin gold and the customer green. */
+.filter-group--applied {
+  background-color: hsl(var(--primary-light));
+  border-inline-start-color: hsl(var(--primary));
+}
+
+.filter-group--applied label {
+  font-weight: 600;
+}
+
+.filter-group--applied label::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 6px;
+  border-radius: 9999px;
+  background-color: hsl(var(--primary));
+  vertical-align: middle;
 }
 
 .filter-group label {
