@@ -19,9 +19,14 @@ import { useTranslation } from 'react-i18next';
 import useExclusivePicker from '../../hooks/useExclusivePicker';
 import { isFilterValueSet } from '../../utils/filterCount';
 import usePickerLocale from '../../hooks/usePickerLocale';
+import useTypedDateValue from '../../hooks/useTypedDateValue';
 
 // Extend dayjs to support custom formats like DD/MM/YYYY
 dayjs.extend(customParseFormat);
+
+/** The panel's own date strings, DD/MM/YYYY (callers convert at the boundary). */
+const parsePanelDate = (value: string) => dayjs(value, 'DD/MM/YYYY');
+const formatPanelDate = (date: Dayjs) => date.format('DD/MM/YYYY');
 
 export type FilterMode = 'transaction' | 'request' | 'customer' | 'feedback' | 'enquiry';
 
@@ -132,6 +137,27 @@ const StyledTextField = styled(TextField)({
     opacity: 1,
   },
 });
+
+/*
+ * The pickers' `textField` SLOT must be a component defined ONCE, here — never an inline
+ * `(params) => <StyledTextField …/>` in the JSX.
+ *
+ * A slot is rendered as a component TYPE. An inline arrow is a new type on every render of
+ * the panel, so React unmounts the old <input> and mounts a fresh one — and focus goes to
+ * <body>. MUI fires `onChange` only once every section holds something, i.e. on the FIRST
+ * digit of the year; that change re-renders the panel (`useTypedDateValue`), the input is
+ * replaced, and the user is thrown out of the field at 01/12/0002 with no way to type 2026.
+ * Day and month never re-rendered anything, which is why only the year was affected.
+ */
+const DatePickerTextField = React.forwardRef<HTMLDivElement, any>((params, ref) => (
+  <StyledTextField {...params} ref={ref} fullWidth placeholder="DD/MM/YYYY" />
+));
+DatePickerTextField.displayName = 'DatePickerTextField';
+
+const TimePickerTextField = React.forwardRef<HTMLDivElement, any>((params, ref) => (
+  <StyledTextField {...params} ref={ref} fullWidth placeholder="HH:mm" />
+));
+TimePickerTextField.displayName = 'TimePickerTextField';
 
 const AutocompleteBase = styled(Autocomplete)({
   width: '100%',
@@ -370,6 +396,10 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
 
   const handleClear = () => {
+    /* A half-typed date is the pickers' own draft — empty it too, not only the strings. */
+    fromTyped.reset();
+    toTyped.reset();
+    preferredTyped.reset();
     if (useCustomFields) {
       handleClearCustom();
       return;
@@ -396,6 +426,15 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
    */
   const fromDateValue = filters.fromDate ? dayjs(filters.fromDate, 'DD/MM/YYYY') : null;
   const toDateValue = filters.toDate ? dayjs(filters.toDate, 'DD/MM/YYYY') : null;
+
+  /*
+   * What the three pickers SHOW while the user types (`useTypedDateValue`): MUI's own Dayjs, so
+   * typing 01/12/2026 from the keyboard is not cut short at 01/12/0002. The panel's strings above
+   * (bounds, Apply) only change once a date is complete.
+   */
+  const fromTyped = useTypedDateValue(filters.fromDate, parsePanelDate, formatPanelDate, (v) => handleInputChange('fromDate', v ?? ''));
+  const toTyped = useTypedDateValue(filters.toDate, parsePanelDate, formatPanelDate, (v) => handleInputChange('toDate', v ?? ''));
+  const preferredTyped = useTypedDateValue(filters.preferredDate, parsePanelDate, formatPanelDate, (v) => handleInputChange('preferredDate', v ?? ''));
 
   /**
    * KP1-I78: the range filters records that already exist, so both ends stop at today
@@ -545,8 +584,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
           <div className={groupClass('fromDate')}>
             <label>{dateLabels?.from ?? t('transactions:filters.fromDate')}</label>
             <DatePicker
-              value={fromDateValue}
-              onChange={(date) => handleDateChange('fromDate', date)}
+              value={fromTyped.value}
+              onChange={fromTyped.onChange}
               format="DD/MM/YYYY"
               open={fromPicker.open}
               onOpen={fromPicker.onOpen}
@@ -571,13 +610,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 mobilePaper: { sx: pickerCalendarSx },
               }}
               slots={{
-                textField: (params) => (
-                  <StyledTextField
-                    {...params}
-                    fullWidth
-                    placeholder="DD/MM/YYYY"
-                  />
-                ),
+                textField: DatePickerTextField,
               }}
             />
           </div>
@@ -585,8 +618,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
           <div className={groupClass('toDate')}>
             <label>{dateLabels?.to ?? t('transactions:filters.toDate')}</label>
             <DatePicker
-              value={toDateValue}
-              onChange={(date) => handleDateChange('toDate', date)}
+              value={toTyped.value}
+              onChange={toTyped.onChange}
               format="DD/MM/YYYY"
               open={toPicker.open}
               onOpen={toPicker.onOpen}
@@ -612,13 +645,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                 mobilePaper: { sx: pickerCalendarSx },
               }}
               slots={{
-                textField: (params) => (
-                  <StyledTextField
-                    {...params}
-                    fullWidth
-                    placeholder="DD/MM/YYYY"
-                  />
-                ),
+                textField: DatePickerTextField,
               }}
             />
           </div>
@@ -737,8 +764,8 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
               <div className={groupClass('preferredDate')}>
                 <label>{t('transactions:filters.preferredDate')}</label>
                 <DatePicker
-                  value={filters.preferredDate ? dayjs(filters.preferredDate, 'DD/MM/YYYY') : null}
-                  onChange={(date) => handleDateChange('preferredDate', date)}
+                  value={preferredTyped.value}
+                  onChange={preferredTyped.onChange}
                   format="DD/MM/YYYY"
                   open={preferredDatePicker.open}
                   onOpen={preferredDatePicker.onOpen}
@@ -762,13 +789,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                     mobilePaper: { sx: pickerCalendarSx },
                   }}
                   slots={{
-                    textField: (params) => (
-                      <StyledTextField
-                        {...params}
-                        fullWidth
-                        placeholder="DD/MM/YYYY"
-                      />
-                    ),
+                    textField: DatePickerTextField,
                   }}
                 />
               </div>
@@ -794,13 +815,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                    */
                   reduceAnimations
                   slots={{
-                    textField: (params) => (
-                      <StyledTextField
-                        {...params}
-                        fullWidth
-                        placeholder="HH:mm"
-                      />
-                    )
+                    textField: TimePickerTextField,
                   }}
                 />
               </div>
