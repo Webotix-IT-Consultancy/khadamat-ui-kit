@@ -9,6 +9,11 @@ import ValidationMessage from '../../ValidationMessage/ValidationMessage';
 
 import useExclusivePicker from '../../../hooks/useExclusivePicker';
 import usePickerLocale from '../../../hooks/usePickerLocale';
+import useTypedDateValue from '../../../hooks/useTypedDateValue';
+
+/* ISO, as the forms store it (a datetime string parses too, as before). */
+const parseIso = (value: string) => dayjs(value);
+const formatIso = (date: Dayjs) => date.format('YYYY-MM-DD');
 import pickerFieldSx from '../pickerFieldSx';
 import pickerCalendarSx, { pickerPopperProps } from '../pickerCalendarSx';
 
@@ -43,7 +48,9 @@ const MUIDatePicker: React.FC<MUIDatePickerProps> = ({
     const picker = useExclusivePicker();
     // KP1-I198: the calendar's month names come from the ADAPTER, not from a `t()` key.
     const pickerLocale = usePickerLocale();
-
+    /* Typing a date: the field holds MUI's own Dayjs, and the form hears YYYY-MM-DD only once the
+       year is complete (see the hook). */
+    const typed = useTypedDateValue(value, parseIso, formatIso, onChange);
 
     return (
         <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={pickerLocale}>
@@ -58,8 +65,8 @@ const MUIDatePicker: React.FC<MUIDatePickerProps> = ({
                     </div>
                 )}
                 <DatePicker
-                    value={value ? dayjs(value) : null}
-                    onChange={(newValue) => onChange(newValue ? newValue.format('YYYY-MM-DD') : null)}
+                    value={typed.value}
+                    onChange={typed.onChange}
 
                     // KP1-I95: without `format`, MUI X takes its display pattern from the
                     // adapter's locale — and AdapterDayjs with no `adapterLocale` is dayjs's
