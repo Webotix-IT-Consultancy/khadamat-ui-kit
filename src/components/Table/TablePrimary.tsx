@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
     Checkbox,
     Table,
@@ -17,6 +17,7 @@ import {
 import './TablePrimary.css';
 import './TableControls.css';
 import { useTranslation } from 'react-i18next';
+import CopyButton from '../CopyButton/CopyButton';
 import {
     BIDI_MARK,
     dominantTextDirection,
@@ -48,7 +49,49 @@ export interface ColumnDefinition<T> {
      */
     wrap?: boolean;
     format?: (value: any, row: T, index: number) => React.ReactNode;
+    /**
+     * An IDENTIFIER column — Contract No., Customer Code, Job ID — gets a copy-to-clipboard
+     * button beside its value.
+     *
+     * `true` copies the row's raw value under `key` (a string or number), NOT the formatted
+     * cell, so a cell that renders a link, a chip or bidi marks still copies the bare code.
+     * Pass a function where the column's key is not the code itself.
+     *
+     * The button appears on row hover / keyboard focus (a dense list would otherwise carry an
+     * icon per row per column), and always on a touch screen and on the mobile card, where
+     * there is no hover. Identifiers only — never names, amounts or dates. The footer row
+     * never gets one.
+     */
+    copyable?: boolean | ((row: T) => string | number | null | undefined);
+    /**
+     * Pin this column to the TRAILING edge, beside the pinned Action column, so it stays on
+     * screen while a wide table scrolls sideways. Built for the record's own STATUS column —
+     * the value a user reads and changes on every row (several are inline dropdowns), which
+     * KP1-I50's Action pin left scrolling off-screen one column away.
+     *
+     * Same test as `stickyLastColumn`: the column's JOB decides. Pin the record's main status,
+     * not secondary data (ERP Status, Allocation Status) — every pinned column is width the
+     * scrolling part of the table loses.
+     *
+     * **Pinned columns must sit together, immediately before the last column** (or BE the last
+     * columns when the table has no `stickyLastColumn`). A pinned column anywhere else is
+     * drawn in place, unpinned: pinned mid-table it would cover the columns between it and the
+     * Action column. The offset is MEASURED from the cells to its right, so it follows the
+     * Action column's width whatever its buttons are.
+     */
+    pinned?: boolean;
 }
+
+/** The text a `copyable` column copies for a row, or '' when there is none. */
+const copyTextOf = <T,>(column: ColumnDefinition<T>, row: T): string => {
+    if (!column.copyable) return '';
+    const value = typeof column.copyable === 'function' ? column.copyable(row) : row[column.key];
+    if (typeof value === 'string' || typeof value === 'number') {
+        const text = String(value).trim();
+        return text === '-' ? '' : text;
+    }
+    return '';
+};
 
 /**
  * KP1-I186 — a clipped cell shows its full value in a hover tooltip.
@@ -366,11 +409,88 @@ const TablePrimary = <T extends Record<string, any>>({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pastTheEnd, lastPage]);
 
+    /*
+     * The trailing pinned run — `pinned` columns contiguous with the end of the table (just
+     * before the Action column when that is pinned). See `ColumnDefinition.pinned`.
+     */
+    const pinnedIndexes = useMemo(() => {
+        const run: number[] = [];
+        for (let i = columns.length - (stickyLastColumn ? 2 : 1); i >= 0 && columns[i].pinned; i--) {
+            run.unshift(i);
+        }
+        return run;
+    }, [columns, stickyLastColumn]);
+    const pinnedSignature = pinnedIndexes.join(',');
+
+    /*
+     * Each pinned column's `inset-inline-end`: the summed width of the header cells to its
+     * right (the other pinned columns and the Action column). Measured, because an Action
+     * column is as wide as its buttons, and re-measured whenever any of those cells resizes.
+     */
+    const headerRowRef = useRef<HTMLTableRowElement>(null);
+    const [pinnedOffsets, setPinnedOffsets] = useState<Record<number, number>>({});
+    useLayoutEffect(() => {
+        const row = headerRowRef.current;
+        if (!row || pinnedIndexes.length === 0) return;
+        const lead = selection ? 1 : 0;
+        const cells = Array.from(row.children) as HTMLElement[];
+        const measure = () => {
+            const next: Record<number, number> = {};
+            pinnedIndexes.forEach((index) => {
+                let offset = 0;
+                for (let d = index + lead + 1; d < cells.length; d++) {
+                    offset += cells[d].getBoundingClientRect().width;
+                }
+                next[index] = Math.round(offset * 100) / 100;
+            });
+            setPinnedOffsets((prev) =>
+                Object.keys(next).length === Object.keys(prev).length &&
+                Object.entries(next).every(([k, v]) => prev[Number(k)] === v)
+                    ? prev
+                    : next,
+            );
+        };
+        measure();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(measure);
+        cells.slice(pinnedIndexes[0] + lead).forEach((cell) => observer.observe(cell));
+        return () => observer.disconnect();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pinnedSignature, columns.length, Boolean(selection), asCards]);
+
+    /** The class / style a cell of column `index` adds when that column is pinned. */
+    const pinnedClass = (index: number): string =>
+        pinnedIndexes.includes(index)
+            ? ` table-primary-cell-pinned${index === pinnedIndexes[0] ? ' table-primary-cell-pinned-edge' : ''}`
+            : '';
+    const pinnedStyle = (index: number): React.CSSProperties | undefined =>
+        pinnedIndexes.includes(index) ? { insetInlineEnd: pinnedOffsets[index] ?? 0 } : undefined;
+
     /** One cell's content, formatted exactly as the table row renders it. */
     const cellValue = (column: ColumnDefinition<T>, row: T, index: number): React.ReactNode => {
         const raw = row[column.key];
         const content = column.format ? column.format(raw, row, index) : raw;
         return isBlank(content) ? emptyPlaceholder : content;
+    };
+
+    /**
+     * A cell's content plus its copy button when the column is `copyable`. `alwaysShown` on
+     * the card — it is the touch layout, so the hover reveal would never fire.
+     */
+    const withCopy = (column: ColumnDefinition<T>, row: T, index: number, alwaysShown = false): React.ReactNode => {
+        const content = cellValue(column, row, index);
+        const text = row === footerRow ? '' : copyTextOf(column, row);
+        if (!text) return content;
+        return (
+            <span className="table-primary-copyable">
+                {content}
+                <CopyButton
+                    value={text}
+                    label={column.label}
+                    className={alwaysShown ? undefined : 'table-primary-copy-button'}
+                />
+            </span>
+        );
     };
 
     /* The auto-built card: title, label/value pairs, then the row's actions. */
@@ -384,13 +504,13 @@ const TablePrimary = <T extends Record<string, any>>({
         return (
             <>
                 {titleColumn && (
-                    <div className="table-primary-card-title">{cellValue(titleColumn, row, index)}</div>
+                    <div className="table-primary-card-title">{withCopy(titleColumn, row, index, true)}</div>
                 )}
                 <dl className="table-primary-card-fields">
                     {detailColumns.map((column) => (
                         <div key={column.key as string} className="table-primary-card-field">
                             <dt>{column.label}</dt>
-                            <dd>{cellValue(column, row, index)}</dd>
+                            <dd>{withCopy(column, row, index, true)}</dd>
                         </div>
                     ))}
                 </dl>
@@ -527,10 +647,10 @@ const TablePrimary = <T extends Record<string, any>>({
                     aria-busy={loading || undefined}
                     className={`transaction-table${stickyLastColumn ? ' table-primary-sticky-last' : ''}${
                         stickyFirstColumn ? ' table-primary-sticky-first' : ''
-                    }${refetching ? ' table-primary-busy' : ''}`}
+                    }${pinnedIndexes.length ? ' table-primary-has-pinned' : ''}${refetching ? ' table-primary-busy' : ''}`}
                 >
                     <TableHead className="table-primary-head">
-                        <TableRow>
+                        <TableRow ref={headerRowRef}>
                             {selection && (
                                 <TableCell
                                     padding="checkbox"
@@ -554,11 +674,12 @@ const TablePrimary = <T extends Record<string, any>>({
                                     />
                                 </TableCell>
                             )}
-                            {columns.map((column) => (
+                            {columns.map((column, columnIndex) => (
                                 <TableCell
                                     key={column.key as string}
                                     sortDirection={sortedColumn === column.key ? order : false}
-                                    className="table-primary-header-cell text-xs! sm:text-sm! lg:text-base!"
+                                    className={`table-primary-header-cell text-xs! sm:text-sm! lg:text-base!${pinnedClass(columnIndex)}`}
+                                    style={pinnedStyle(columnIndex)}
                                 >
                                     {column.sortable !== false ? (
                                         <TableSortLabel
@@ -601,8 +722,12 @@ const TablePrimary = <T extends Record<string, any>>({
                             Array.from({ length: Math.min(rowsPerPage || SKELETON_ROWS, SKELETON_ROWS) }, (_, i) => (
                                 <TableRow key={`skeleton-${i}`} className="table-primary-row" aria-hidden="true">
                                     {selection && <TableCell padding="checkbox" className="table-primary-cell" />}
-                                    {columns.map((column) => (
-                                        <TableCell key={column.key as string} className="table-primary-cell">
+                                    {columns.map((column, columnIndex) => (
+                                        <TableCell
+                                            key={column.key as string}
+                                            className={`table-primary-cell${pinnedClass(columnIndex)}`}
+                                            style={pinnedStyle(columnIndex)}
+                                        >
                                             <span className="table-primary-skeleton" />
                                         </TableCell>
                                     ))}
@@ -635,7 +760,7 @@ const TablePrimary = <T extends Record<string, any>>({
                                         />
                                     </TableCell>
                                 )}
-                                {columns.map((column) => {
+                                {columns.map((column, columnIndex) => {
                                     const raw = row[column.key];
                                     const content = column.format ? column.format(raw, row, index) : raw;
                                     // KP1-I195 — decided on what is actually RENDERED, so the
@@ -653,17 +778,31 @@ const TablePrimary = <T extends Record<string, any>>({
                                         rendered,
                                         Boolean(column.maxWidth || column.wrap)
                                     );
-                                    const cellContent = textDirection
+                                    const directed = textDirection
                                         ? `${BIDI_MARK[textDirection]}${rendered as string}`
                                         : rendered;
+                                    const copyText = copyTextOf(column, row);
+                                    const cellContent = copyText ? (
+                                        <span className="table-primary-copyable">
+                                            {directed}
+                                            <CopyButton
+                                                value={copyText}
+                                                label={column.label}
+                                                className="table-primary-copy-button"
+                                            />
+                                        </span>
+                                    ) : (
+                                        directed
+                                    );
 
                                     return (
                                         <TableCell
                                             key={column.key as string}
                                             className={`table-primary-cell text-xs! sm:text-sm! lg:text-sm!${
                                                 column.wrap ? ' table-primary-cell-wrap' : ''
-                                            }${textDirection ? ' table-primary-cell-auto-bidi' : ''}`}
+                                            }${textDirection ? ' table-primary-cell-auto-bidi' : ''}${pinnedClass(columnIndex)}`}
                                             style={{
+                                                ...pinnedStyle(columnIndex),
                                                 maxWidth: column.maxWidth,
                                                 /*
                                                  * KP1-I121 — a wrapping column keeps its
@@ -703,13 +842,13 @@ const TablePrimary = <T extends Record<string, any>>({
                         <TableFooter className="table-primary-footer">
                             <TableRow className="table-primary-footer-row">
                                 {selection && <TableCell padding="checkbox" className="table-primary-cell" />}
-                                {columns.map((column) => (
+                                {columns.map((column, columnIndex) => (
                                     /* `table-primary-cell` so a pinned first / last column stays
                                        pinned in the total line too — the sticky rules key on it. */
                                     <TableCell
                                         key={column.key as string}
-                                        className="table-primary-cell table-primary-footer-cell text-xs! sm:text-sm! lg:text-sm!"
-                                        style={{ maxWidth: column.maxWidth }}
+                                        className={`table-primary-cell table-primary-footer-cell text-xs! sm:text-sm! lg:text-sm!${pinnedClass(columnIndex)}`}
+                                        style={{ ...pinnedStyle(columnIndex), maxWidth: column.maxWidth }}
                                     >
                                         {cellValue(column, footerRow as T, data.length)}
                                     </TableCell>

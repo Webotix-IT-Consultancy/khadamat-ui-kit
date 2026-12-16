@@ -1,5 +1,6 @@
 import React from 'react';
 import InputField from '../InputElements/InputField/InputField';
+import CopyButton from '../CopyButton/CopyButton';
 
 interface DetailFieldProps {
     label: string;
@@ -19,6 +20,11 @@ interface DetailFieldProps {
      * asterisks silently vanish reads as inconsistent next to the mock.
      */
     required?: boolean;
+    /**
+     * The value is an IDENTIFIER (Contract No., Customer Code, TRN) — draw a copy-to-clipboard
+     * button inside the field, always visible. Identifiers only; a blank value draws none.
+     */
+    copyable?: boolean;
     /** Wrapper class, e.g. a grid col-span for a full-width field. */
     className?: string;
 }
@@ -37,12 +43,21 @@ const DetailField: React.FC<DetailFieldProps> = ({
     value,
     hideWhenEmpty = false,
     required = false,
+    copyable = false,
     className,
 }) => {
     if (hideWhenEmpty && isAbsent(value)) return null;
 
     const field = (
-        <InputField label={label} value={value ?? ''} onChange={() => {}} required={required} readOnly disabled />
+        <InputField
+            label={label}
+            value={value ?? ''}
+            onChange={() => {}}
+            required={required}
+            readOnly
+            disabled
+            suffix={copyable && !isAbsent(value) ? <CopyButton value={value} label={label} size={16} /> : undefined}
+        />
     );
     return className ? <div className={className}>{field}</div> : field;
 };

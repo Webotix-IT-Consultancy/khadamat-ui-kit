@@ -107,3 +107,12 @@ export const useToast = () => {
     }
     return context;
 };
+
+/**
+ * The toast, when there is one — `undefined` outside a `ToastProvider` instead of a throw.
+ *
+ * For a shared control that can be rendered where the app tree does not reach: a Google
+ * `InfoWindow` / Leaflet popup is mounted outside it, and `CopyButton` sits in those. Such a
+ * component must degrade to its own feedback rather than crash the popup.
+ */
+export const useOptionalToast = () => useContext(ToastContext);

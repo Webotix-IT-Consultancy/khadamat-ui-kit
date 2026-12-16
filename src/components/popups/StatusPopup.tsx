@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Check, X as XIcon } from 'lucide-react';
 import PopupPrimary from './PopupPrimary';
+import CopyButton from '../CopyButton/CopyButton';
 
 /** How long the confirmation stays up before dismissing itself. */
 const DEFAULT_AUTO_CLOSE_MS = 4000;
@@ -86,12 +87,18 @@ const StatusPopup: React.FC<StatusPopupProps> = ({
         return () => clearTimeout(timer);
     }, [open, autoCloseMs]);
 
-    const line = (value?: string | null, label?: string) =>
+    /*
+     * `copyable` — the primary highlight is the record's reference (KP1-I118), the moment a
+     * user most often needs the code, so it carries a copy button. The secondary highlight is
+     * a fact such as a supervisor's name, not a reference, and does not.
+     */
+    const line = (value?: string | null, label?: string, copyable = false) =>
         value ? (
             <div className="flex flex-col items-center gap-2">
                 {label && <p className="text-lg font-medium text-foreground">{label}</p>}
-                <p className="text-sm font-semibold" style={{ color: tone }}>
+                <p className="inline-flex items-center gap-1 text-sm font-semibold" style={{ color: tone }}>
                     {value}
+                    {copyable && <CopyButton value={value} label={label} />}
                 </p>
             </div>
         ) : null;
@@ -137,7 +144,7 @@ const StatusPopup: React.FC<StatusPopupProps> = ({
                  */}
                 {(highlight || secondaryHighlight) && (
                     <div className="flex flex-wrap items-start justify-center gap-x-10 gap-y-4">
-                        {line(highlight, highlightLabel)}
+                        {line(highlight, highlightLabel, true)}
                         {line(secondaryHighlight, secondaryHighlightLabel)}
                     </div>
                 )}
