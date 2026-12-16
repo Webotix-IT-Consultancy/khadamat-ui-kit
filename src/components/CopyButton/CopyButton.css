@@ -1,0 +1,48 @@
+/* The one copy control. Tinted by --primary, so gold in admin and green in customer. */
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: hsl(var(--primary));
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.copy-button:hover {
+  background-color: hsl(var(--primary-light));
+}
+
+.copy-button:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 1px;
+}
+
+.copy-button--copied {
+  color: hsl(var(--success));
+}
+
+/* Screen-reader-only live region. */
+.copy-button-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A value followed by its copy button, kept on one line. */
+.copyable-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}

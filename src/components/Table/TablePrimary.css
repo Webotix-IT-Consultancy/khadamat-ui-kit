@@ -270,6 +270,52 @@
 }
 
 /*
+ * A pinned STATUS column — `ColumnDefinition.pinned`. It sits beside the pinned Action
+ * column, so a status can be read and changed without scrolling a wide table sideways.
+ *
+ * The same rules as the Action pin, mirrored where needed:
+ * - `inset-inline-end` comes inline from TablePrimary. It is the MEASURED width of the cells
+ *   to its right, so it pins flush against the Action column in LTR and in RTL.
+ * - Only the LEFTMOST pinned cell (`-edge`) draws the shadow, because that is the edge the
+ *   content scrolls under. The Action column drops its own shadow while a pinned neighbour
+ *   exists, or a seam would show between the two.
+ */
+.table-primary-cell-pinned {
+    position: sticky;
+    background-color: hsl(var(--white));
+}
+
+th.table-primary-header-cell.table-primary-cell-pinned {
+    z-index: 3;
+}
+
+td.table-primary-cell.table-primary-cell-pinned {
+    z-index: 1;
+}
+
+.table-primary-cell-pinned-edge {
+    box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.18);
+}
+
+[dir='rtl'] .table-primary-cell-pinned-edge {
+    box-shadow: 6px 0 6px -6px rgba(0, 0, 0, 0.18);
+}
+
+.table-primary-has-pinned.table-primary-sticky-last th.table-primary-header-cell:last-child,
+.table-primary-has-pinned.table-primary-sticky-last td.table-primary-cell:last-child {
+    box-shadow: none;
+}
+
+/* The row hover is painted on the ROW, which a sticky cell does not inherit. */
+.table-primary-row:hover td.table-primary-cell-pinned {
+    background-color: hsl(var(--grey-100));
+}
+
+.table-primary-footer-row td.table-primary-cell-pinned {
+    background-color: hsl(var(--primary-light));
+}
+
+/*
  * The empty-state cell spans the row and is deliberately NOT a `.table-primary-cell`, so
  * neither pin catches it — see the note on `.table-primary-empty-cell`.
  */
@@ -581,4 +627,33 @@ ul.table-primary-busy {
     font-weight: 600;
     background-color: hsl(var(--primary) / 0.12);
     border-color: hsl(var(--primary));
+}
+
+/*
+ * `copyable` columns — the value and its copy button on one line. The button is revealed on
+ * row hover or when anything in the row has keyboard focus, so a 15-column list does not carry
+ * an icon per row per column. `opacity`, never `display`/`visibility`: the button stays in the
+ * tab order (focus reveals it) and the column does not change width when it appears.
+ */
+.table-primary-copyable {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.table-primary-copy-button {
+  opacity: 0;
+}
+
+.table-primary-row:hover .table-primary-copy-button,
+.table-primary-row:focus-within .table-primary-copy-button,
+.table-primary-copy-button.copy-button--copied {
+  opacity: 1;
+}
+
+/* No hover on a touch screen — always visible there. */
+@media (hover: none) {
+  .table-primary-copy-button {
+    opacity: 1;
+  }
 }

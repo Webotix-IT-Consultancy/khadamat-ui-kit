@@ -200,5 +200,11 @@
     "oneTimeCode": "One-time code",
     "otpDigit": "{{label}} digit {{index}}",
     "userAvatar": "User avatar"
+  },
+  "copy": {
+    "copy": "Copy",
+    "copyThis": "Copy {{label}}",
+    "copied": "Copied",
+    "failed": "Could not copy to the clipboard. Select the text and copy it instead."
   }
 }
