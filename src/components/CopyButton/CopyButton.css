@@ -1,5 +1,13 @@
 /* The one copy control. Tinted by --primary, so gold in admin and green in customer. */
 .copy-button {
+  /*
+   * The containing block of `.copy-button-live` below. Without it that absolutely positioned
+   * span resolves against the nearest positioned ANCESTOR — in a table, `.table-primary-container`,
+   * which sits OUTSIDE the table's own scroll box (`fillViewport`). The span then escapes the
+   * clipping at its row's position, and a long table stretches the PAGE by its full unscrolled
+   * height: a screen of blank space under the Stops table on Workflow Detail.
+   */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
